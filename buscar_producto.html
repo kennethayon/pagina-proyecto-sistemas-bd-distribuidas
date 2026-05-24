@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscar Producto | Sistema Papelería</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; 
+            display: flex; 
+            height: 100vh; 
+            background-color: #f4f6f9;
+        }
+
+        /* BARRA LATERAL FIJA */
+        .sidebar {
+            width: 260px;
+            min-width: 260px; 
+            flex-shrink: 0;   
+            background-color: white;
+            border-right: 1px solid #ddd;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding-top: 20px;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+        }
+
+        .menu-item {
+            padding: 18px 20px;
+            font-size: 18px;
+            color: #333;
+            border-bottom: 1px solid #eaeaea;
+            border-left: 1px solid #eaeaea;
+            border-right: 1px solid #eaeaea;
+            cursor: pointer;
+            text-decoration: none; 
+            display: block;
+            background-color: white;
+        }
+
+        .menu-item:first-child { border-top: 1px solid #eaeaea; border-top-left-radius: 8px; border-top-right-radius: 8px; margin-left: 10px; margin-right: 10px; }
+        .menu-item:not(:first-child) { margin-left: 10px; margin-right: 10px; }
+        .menu-item:last-of-type { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+        
+        .menu-item.activo { background-color: #0d6efd; color: white; border-color: #0d6efd; font-weight: 500; }
+        .menu-item:hover:not(.activo) { background-color: #f8f9fa; }
+        
+        .logout-container { margin-top: auto; padding: 20px; text-align: center; }
+        .logout-btn { color: #dc3545; text-decoration: none; font-weight: bold; }
+
+        /* ÁREA DE CONTENIDO */
+        .content {
+            flex-grow: 1;
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        /* ESTILOS DEL BUSCADOR EN TIEMPO REAL */
+        .buscador-container { display: flex; gap: 10px; margin-bottom: 25px; }
+        .buscador-container input { 
+            flex-grow: 1; 
+            padding: 15px; 
+            border: 2px solid #0d6efd; 
+            border-radius: 8px; 
+            font-size: 18px; 
+            box-shadow: 0 2px 5px rgba(13, 110, 253, 0.15);
+            outline: none;
+        }
+
+        /* ESTILOS DE LA TABLA DE INVENTARIO */
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            background: white; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); 
+            border-radius: 8px; 
+            overflow: hidden; 
+        }
+        th, td { 
+            padding: 15px 20px; 
+            text-align: left; 
+            border-bottom: 1px solid #eaeaea; 
+        }
+        th { 
+            background-color: #212529; 
+            color: white; 
+            font-size: 16px;
+        }
+        tr:hover { background-color: #f8f9fa; }
+        
+        /* ETIQUETAS DE STOCK */
+        .stock-badge {
+            background-color: #198754; /* Verde para stock normal */
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .stock-bajo {
+            background-color: #dc3545; /* Rojo para poco stock */
+        }
+        .stock-infinito {
+            background-color: #0dcaf0; /* Azul claro para servicios (999) */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BARRA LATERAL -->
+    <div class="sidebar">
+        <a href="venta_nueva.html" class="menu-item">Venta Nueva</a>
+        <a href="buscar_producto.html" class="menu-item activo">Buscar Producto</a>
+        <a href="agregar_producto.html" class="menu-item">Agregar Producto</a>
+        <a href="corte_caja.html" class="menu-item">Corte de Caja</a>
+        
+        <div class="logout-container">
+            <a href="index.html" class="logout-btn">Cerrar Sesión</a>
+        </div>
+    </div>
+
+    <!-- CONTENIDO: CONSULTA DE INVENTARIO -->
+    <div class="content">
+        <h2>🔍 Inventario General</h2>
+        <p>Búsqueda en tiempo real desde la base de datos.</p>
+        
+        <!-- Buscador -->
+        <div class="buscador-container">
+            <!-- Quitamos el botón y dejamos que el input haga el trabajo al escribir -->
+            <input type="text" id="buscador" placeholder="Escribe el nombre o escanea el código para filtrar al instante...">
+        </div>
+        
+        <!-- Tabla de Resultados -->
+        <table>
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Descripción</th>
+                    <th>Precio</th>
+                    <th>Existencia</th>
+                </tr>
+            </thead>
+            <tbody id="tabla_productos">
+                <!-- Se llenará dinámicamente -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Cargar API_URL -->
+    <script src="app.js"></script>
+
+    <!-- SCRIPT DE BÚSQUEDA EN TIEMPO REAL -->
+    <script>
+        let temporizador;
+
+        // 1. Cargar todos los productos en cuanto la página se abre
+        document.addEventListener("DOMContentLoaded", () => {
+            ejecutarBusqueda(''); // El string vacío trae toda la tabla por el LIKE '%%'
+        });
+
+        // 2. Escuchar cada vez que el usuario teclea algo
+        document.getElementById('buscador').addEventListener('input', (evento) => {
+            // Limpiamos el temporizador para no saturar el servidor por cada letra rápida
+            clearTimeout(temporizador);
+            
+            // Esperamos 300 milisegundos después de que deja de escribir para hacer la consulta
+            temporizador = setTimeout(() => {
+                ejecutarBusqueda(evento.target.value);
+            }, 300);
+        });
+
+        // 3. Función que conecta con Render y dibuja la tabla
+        async function ejecutarBusqueda(termino) {
+            try {
+                const respuesta = await fetch(`${API_URL}/buscar_producto?q=${termino}`);
+                const productos = await respuesta.json();
+                
+                const tbody = document.getElementById('tabla_productos');
+                tbody.innerHTML = ''; // Vaciamos la tabla antes de poner lo nuevo
+                
+                if(productos.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 20px;">No se encontraron resultados en Azure.</td></tr>';
+                    return;
+                }
+
+                // Construimos las filas (<tr>)
+                let html = '';
+                productos.forEach(p => {
+                    // Colores condicionales para el stock
+                    let claseStock = '';
+                    if(p.stock >= 999) claseStock = 'stock-infinito'; // Trámites digitales
+                    else if (p.stock < 10) claseStock = 'stock-bajo'; // Alerta de físico
+                    
+                    html += `
+                        <tr>
+                            <td>${p.codigo_barras}</td>
+                            <td><strong>${p.nombre}</strong></td>
+                            <td>$${p.precio.toFixed(2)}</td>
+                            <td><span class="stock-badge ${claseStock}">${p.stock}</span></td>
+                        </tr>
+                    `;
+                });
+                
+                tbody.innerHTML = html;
+                
+            } catch (error) {
+                console.error("Error consultando la base de datos:", error);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso al Sistema | Punto de Venta Papelería</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #e9ecef; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            margin: 0; 
+        }
+        .login-container { 
+            background: white; 
+            padding: 40px; 
+            border-radius: 10px; 
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1); 
+            width: 100%; 
+            max-width: 380px; 
+            text-align: center; 
+        }
+        h2 { margin-bottom: 5px; color: #333; }
+        .subtitle { color: #666; font-size: 14px; margin-bottom: 25px; }
+        input { 
+            width: 90%; 
+            padding: 12px; 
+            margin: 10px 0; 
+            border: 1px solid #ccc; 
+            border-radius: 5px; 
+            font-size: 14px;
+        }
+        button { 
+            width: 100%; 
+            padding: 12px; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            font-size: 16px; 
+            font-weight: bold;
+            margin-top: 15px; 
+            transition: 0.3s;
+        }
+        .btn-login { background-color: #0d6efd; color: white; }
+        .btn-login:hover { background-color: #0b5ed7; }
+        .btn-register { background-color: #198754; color: white; }
+        .btn-register:hover { background-color: #157347; }
+        .toggle-link { 
+            color: #0d6efd; 
+            cursor: pointer; 
+            text-decoration: underline; 
+            margin-top: 20px; 
+            display: inline-block; 
+            font-size: 14px; 
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="login-container">
+        <h2>✏️ Sistema Papelería</h2>
+        <p class="subtitle">Gestión de inventario y punto de venta</p>
+
+        <!-- Formulario de Inicio de Sesión -->
+        <div id="form-login">
+            <input type="text" id="login_usuario" placeholder="Usuario">
+            <input type="password" id="login_password" placeholder="Contraseña">
+            <button class="btn-login" onclick="iniciarSesion()">Entrar al Sistema</button>
+            <span class="toggle-link" onclick="toggleForms()">¿No tienes cuenta? Regístrate aquí</span>
+        </div>
+
+        <!-- Formulario de Registro (Oculto inicialmente) -->
+        <div id="form-registro" class="hidden">
+            <input type="text" id="reg_nombre" placeholder="Nombre completo">
+            <input type="text" id="reg_usuario" placeholder="Nombre de usuario">
+            <input type="email" id="reg_correo" placeholder="Correo electrónico">
+            <input type="password" id="reg_password" placeholder="Contraseña">
+            <button class="btn-register" onclick="registrarUsuario()">Crear Cuenta</button>
+            <span class="toggle-link" onclick="toggleForms()">¿Ya tienes cuenta? Inicia sesión</span>
+        </div>
+    </div>
+
+    <!-- Script visual para cambiar entre login y registro -->
+    <script>
+        function toggleForms() {
+            const login = document.getElementById('form-login');
+            const registro = document.getElementById('form-registro');
+            if (login.classList.contains('hidden')) {
+                login.classList.remove('hidden');
+                registro.classList.add('hidden');
+            } else {
+                login.classList.add('hidden');
+                registro.classList.remove('hidden');
+            }
+        }
+    </script>
+
+    <!-- Conexión con el motor lógico (app.js) -->
+    <script src="app.js"></script>
+
+</body>
+</html>

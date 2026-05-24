@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Venta Nueva | Sistema Papelería</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; display: flex; height: 100vh; background-color: #f4f6f9; }
+        .sidebar { width: 260px; min-width: 260px; flex-shrink: 0; background-color: white; border-right: 1px solid #ddd; display: flex; flex-direction: column; min-height: 100vh; padding-top: 20px; box-shadow: 2px 0 5px rgba(0,0,0,0.05); }
+        .menu-item { padding: 18px 20px; font-size: 18px; color: #333; border-bottom: 1px solid #eaeaea; border-left: 1px solid #eaeaea; border-right: 1px solid #eaeaea; cursor: pointer; text-decoration: none; display: block; background-color: white; }
+        .menu-item:first-child { border-top: 1px solid #eaeaea; border-top-left-radius: 8px; border-top-right-radius: 8px; margin-left: 10px; margin-right: 10px; }
+        .menu-item:not(:first-child) { margin-left: 10px; margin-right: 10px; }
+        .menu-item:last-of-type { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+        .menu-item.activo { background-color: #0d6efd; color: white; border-color: #0d6efd; font-weight: 500; }
+        .menu-item:hover:not(.activo) { background-color: #f8f9fa; }
+        .logout-container { margin-top: auto; padding: 20px; text-align: center; }
+        .logout-btn { color: #dc3545; text-decoration: none; font-weight: bold; }
+        .content { flex-grow: 1; padding: 40px; overflow-y: auto; }
+        
+        .buscador-container { position: relative; margin-bottom: 20px; }
+        .buscador-container input { width: 100%; box-sizing: border-box; padding: 15px; border: 2px solid #0d6efd; border-radius: 8px; font-size: 18px; box-shadow: 0 2px 5px rgba(13, 110, 253, 0.15); outline: none; }
+        #resultados_busqueda { list-style: none; padding: 0; margin: 5px 0 0 0; position: absolute; width: 100%; background: white; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-height: 250px; overflow-y: auto; z-index: 1000; }
+        .resultado-item { padding: 12px 20px; border-bottom: 1px solid #eaeaea; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.2s; }
+        .resultado-item:hover { background-color: #e9ecef; }
+        .badge-add { background-color: #198754; color: white; padding: 5px 10px; border-radius: 5px; font-size: 14px; font-weight: bold; }
+        
+        table { width: 100%; border-collapse: collapse; background: white; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;}
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #212529; color: white; }
+        
+        .total-container { text-align: right; font-size: 28px; font-weight: bold; margin-bottom: 20px; color: #333; }
+        .btn-cobrar { width: 100%; padding: 20px; background-color: #0d6efd; color: white; border: none; border-radius: 8px; font-size: 22px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-cobrar:hover { background-color: #0b5ed7; }
+        .btn-eliminar { background-color: #dc3545; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; font-weight: bold;}
+        
+        .btn-reimprimir { background-color: #6c757d; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-reimprimir:hover { background-color: #5a6268; }
+        .historial-container { margin-top: 50px; border-top: 2px dashed #ccc; padding-top: 30px; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <a href="venta_nueva.html" class="menu-item activo">Venta Nueva</a>
+        <a href="buscar_producto.html" class="menu-item">Buscar Producto</a>
+        <a href="agregar_producto.html" class="menu-item">Agregar Producto</a>
+        <a href="corte_caja.html" class="menu-item">Corte de Caja</a>
+        
+        <div class="logout-container">
+            <a href="index.html" class="logout-btn">Cerrar Sesión</a>
+        </div>
+    </div>
+
+    <div class="content">
+        <h2>🛒 Punto de Venta</h2>
+        
+        <div class="buscador-container">
+            <input type="text" id="buscador_venta" placeholder="Buscar artículo o escanear código de barras...">
+            <ul id="resultados_busqueda"></ul>
+        </div>
+
+        <h3>Ticket Actual</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Descripción</th>
+                    <th>Cant.</th>
+                    <th>Precio Unit.</th>
+                    <th>Subtotal</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody id="tabla_carrito"></tbody>
+        </table>
+        
+        <div class="total-container">
+            Total a Pagar: $<span id="total_venta">0.00</span>
+        </div>
+        
+        <button class="btn-cobrar" onclick="cobrar()">Cobrar e Imprimir Ticket</button>
+
+        <div class="historial-container">
+            <h3>📜 Últimas 10 Ventas Realizadas</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Folio (Ticket)</th>
+                        <th>Fecha y Hora</th>
+                        <th>Total Cobrado</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla_ultimas_ventas">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+
+    <script>
+        let carrito = [];
+        let total = 0;
+        let temporizadorVenta;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            cargarUltimasVentas();
+        });
+
+        // 1. BUSCADOR
+        document.getElementById('buscador_venta').addEventListener('input', (evento) => {
+            clearTimeout(temporizadorVenta);
+            const termino = evento.target.value;
+            if (termino.trim() === '') {
+                document.getElementById('resultados_busqueda').innerHTML = '';
+                return; 
+            }
+            temporizadorVenta = setTimeout(() => { buscarParaVenta(termino); }, 300);
+        });
+
+        async function buscarParaVenta(termino) {
+            try {
+                const respuesta = await fetch(`${API_URL}/buscar_producto?q=${termino}`);
+                const productos = await respuesta.json();
+                const ul = document.getElementById('resultados_busqueda');
+                ul.innerHTML = '';
+                
+                if(productos.length === 0) {
+                    ul.innerHTML = `<li style="padding: 15px; color: red;">No se encontró ningún producto.</li>`;
+                    return;
+                }
+
+                let html = '';
+                productos.forEach(p => {
+                    const nombreSeguro = p.nombre.replace(/'/g, "\\'"); 
+                    html += `
+                        <li class="resultado-item" onclick="agregarAlCarrito(${p.id_producto}, '${p.codigo_barras}', '${nombreSeguro}', ${p.precio})">
+                            <div><strong>${p.nombre}</strong> <br><span style="font-size: 14px; color: #666;">Código: ${p.codigo_barras} | Stock: ${p.stock}</span></div>
+                            <div style="text-align: right;"><strong style="font-size: 18px;">$${p.precio.toFixed(2)}</strong> <br><span class="badge-add">➕ Agregar</span></div>
+                        </li>
+                    `;
+                });
+                ul.innerHTML = html;
+            } catch (error) { console.error("Error buscando:", error); }
+        }
+
+        // 2. CARRITO Y TOTALES
+        function agregarAlCarrito(id, codigo, nombre, precio) {
+            const prod = carrito.find(item => item.id_producto === id);
+            if(prod) prod.cantidad += 1;
+            else carrito.push({ id_producto: id, codigo_barras: codigo, nombre: nombre, precio: precio, cantidad: 1 });
+            
+            document.getElementById('buscador_venta').value = '';
+            document.getElementById('resultados_busqueda').innerHTML = '';
+            document.getElementById('buscador_venta').focus();
+            actualizarCarritoUI();
+        }
+
+        function actualizarCarritoUI() {
+            let html = '';
+            total = 0;
+            carrito.forEach((item, index) => {
+                const subtotal = item.precio * item.cantidad;
+                total += subtotal;
+                html += `
+                    <tr>
+                        <td>${item.codigo_barras}</td>
+                        <td><strong>${item.nombre}</strong></td>
+                        <td><input type="number" value="${item.cantidad}" min="1" style="width: 60px; padding: 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 5px;" onchange="cambiarCantidad(${index}, this.value)"></td>
+                        <td>$${item.precio.toFixed(2)}</td>
+                        <td><strong>$${subtotal.toFixed(2)}</strong></td>
+                        <td><button class="btn-eliminar" onclick="eliminarDelCarrito(${index})">Eliminar</button></td>
+                    </tr>
+                `;
+            });
+            document.getElementById('tabla_carrito').innerHTML = html;
+            document.getElementById('total_venta').innerText = total.toFixed(2);
+        }
+
+        function cambiarCantidad(index, nueva) {
+            const cant = parseInt(nueva);
+            if(cant > 0) { carrito[index].cantidad = cant; actualizarCarritoUI(); }
+        }
+
+        function eliminarDelCarrito(index) {
+            carrito.splice(index, 1);
+            actualizarCarritoUI();
+        }
+
+        // 3. COBRAR
+        async function cobrar() {
+            if(carrito.length === 0) { alert("⚠️ Ticket vacío."); return; }
+            try {
+                const btn = document.querySelector('.btn-cobrar');
+                btn.innerText = 'Cobrando...'; btn.disabled = true;
+
+                const respuesta = await fetch(`${API_URL}/registrar_venta`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ productos: carrito })
+                });
+
+                const resultado = await respuesta.json();
+
+                if(resultado.success) {
+                    generarTicketImpreso(resultado.id_venta, total, carrito);
+                    carrito = [];
+                    actualizarCarritoUI();
+                    cargarUltimasVentas(); 
+                } else {
+                    alert("❌ Error: " + resultado.mensaje);
+                }
+                btn.innerText = 'Cobrar e Imprimir Ticket'; btn.disabled = false;
+            } catch (error) {
+                alert("🔌 Error de conexión: " + error);
+                document.querySelector('.btn-cobrar').innerText = 'Cobrar e Imprimir Ticket';
+                document.querySelector('.btn-cobrar').disabled = false;
+            }
+        }
+
+        // 4. GENERAR TICKET (Con las etiquetas protegidas contra Live Server)
+        function generarTicketImpreso(id_venta, totalCobrado, itemsVendidos, fechaTicket = null) {
+            let ventanaTicket = window.open('', 'Imprimir Ticket', 'width=400,height=600');
+            let fechaMostrar = fechaTicket ? fechaTicket : new Date().toLocaleString();
+            
+            let htmlTicket = `
+                <html>
+                <head>
+                    <title>Ticket #${id_venta}</title>
+                    <style>
+                        body { font-family: 'Courier New', Courier, monospace; font-size: 12px; margin: 0; padding: 20px; text-align: center; color: black; }
+                        h2 { margin: 5px 0; font-size: 18px; }
+                        .divisor { border-top: 1px dashed black; margin: 10px 0; }
+                        table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+                        th, td { text-align: left; padding: 3px 0; }
+                        .text-right { text-align: right; }
+                        .total-grande { font-size: 16px; font-weight: bold; }
+                    </style>
+                </head>
+                <body>
+                    <h2>✏️ PAPELERÍA SISTEMA</h2>
+                    <p style="margin: 0;">Ticket de Venta #${id_venta}</p>
+                    <p style="margin: 0; font-size: 10px;">Fecha: ${fechaMostrar}</p>
+                    <div class="divisor"></div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 15%;">Cant.</th>
+                                <th style="width: 55%;">Descripción</th>
+                                <th class="text-right" style="width: 30%;">Importe</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            itemsVendidos.forEach(item => {
+                let precio = item.precio || item.precio_unitario; 
+                let subtotalItem = precio * item.cantidad;
+                htmlTicket += `
+                            <tr>
+                                <td>${item.cantidad}</td>
+                                <td>${item.nombre}</td>
+                                <td class="text-right">$${subtotalItem.toFixed(2)}</td>
+                            </tr>
+                `;
+            });
+            
+            htmlTicket += `
+                        </tbody>
+                    </table>
+                    <div class="divisor"></div>
+                    <p class="total-grande">TOTAL A PAGAR: $${parseFloat(totalCobrado).toFixed(2)}</p>
+                    <div class="divisor"></div>
+                    <p style="margin-top: 15px;">¡Gracias por su preferencia!</p>
+                <\/body>
+                <\/html>
+            `;
+            
+            ventanaTicket.document.write(htmlTicket);
+            ventanaTicket.document.close();
+            setTimeout(() => { ventanaTicket.print(); }, 500);
+        }
+
+        // 5. HISTORIAL DIAGNÓSTICO
+        async function cargarUltimasVentas() {
+            try {
+                const respuesta = await fetch(`${API_URL}/ultimas_ventas`);
+                const ventas = await respuesta.json();
+                
+                if (ventas.error) {
+                    document.getElementById('tabla_ultimas_ventas').innerHTML = `
+                        <tr><td colspan="4" style="color:red; text-align:center; padding: 20px;">
+                            Error desde Azure: ${ventas.error}
+                        </td></tr>`;
+                    return;
+                }
+
+                if (!Array.isArray(ventas) || ventas.length === 0) {
+                    document.getElementById('tabla_ultimas_ventas').innerHTML = `
+                        <tr><td colspan="4" style="text-align:center; padding: 20px;">
+                            Aún no hay ventas registradas.
+                        </td></tr>`;
+                    return;
+                }
+
+                let html = '';
+                ventas.forEach(v => {
+                    html += `
+                        <tr>
+                            <td><strong>#${v.id_venta}</strong></td>
+                            <td>${v.fecha_venta}</td>
+                            <td><strong>$${v.total_venta.toFixed(2)}</strong></td>
+                            <td>
+                                <button class="btn-reimprimir" onclick="reimprimirTicket(${v.id_venta}, '${v.fecha_venta}', ${v.total_venta})">
+                                    🖨️ Reimprimir
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                document.getElementById('tabla_ultimas_ventas').innerHTML = html;
+            } catch (error) {
+                console.error("Error al cargar historial:", error);
+                document.getElementById('tabla_ultimas_ventas').innerHTML = `
+                    <tr><td colspan="4" style="color:red; text-align:center; padding: 20px;">
+                        Error de conexión con el servidor. Revisa que Render esté activo.
+                    </td></tr>`;
+            }
+        }
+
+        async function reimprimirTicket(id_venta, fecha, total_venta) {
+            try {
+                const respuesta = await fetch(`${API_URL}/detalle_venta/${id_venta}`);
+                const detalles = await respuesta.json();
+                
+                if(detalles.error) {
+                    alert("Error al recuperar el ticket: " + detalles.error);
+                    return;
+                }
+                generarTicketImpreso(id_venta, total_venta, detalles, fecha);
+            } catch (error) {
+                alert("Error de conexión al reimprimir: " + error);
+            }
+        }
+    </script>
+</body>
+</html>
